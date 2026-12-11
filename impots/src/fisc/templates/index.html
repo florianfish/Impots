@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Impôts</title>
+<style>
+  :root { color-scheme: light dark; --accent:#03a9f4; --muted:#888; --line:#8884; }
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 0; padding: 16px; max-width: 1100px; margin-inline: auto; }
+  h1 { font-size: 1.3rem; margin: 0 0 12px; }
+  h2 { font-size: 1.05rem; margin: 24px 0 8px; }
+  #drop { border: 2px dashed var(--accent); border-radius: 12px; padding: 28px; text-align: center; cursor: pointer; }
+  #drop.over { background: #03a9f422; }
+  #drop small { display:block; color: var(--muted); margin-top: 6px; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  .scroll { overflow-x: auto; }
+  .muted { color: var(--muted); }
+  .warn { color: #e65100; }
+  .ok { color: #2e7d32; }
+  .up { color: #c62828; } .down { color: #2e7d32; }
+  input, select, button { font: inherit; padding: 4px 8px; }
+  form { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+  form label { display: flex; flex-direction: column; font-size: .85rem; color: var(--muted); }
+  form input { width: 9em; }
+  #fields { display: contents; }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  button.link { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0 4px; }
+  ul { padding-left: 18px; }
+</style>
+</head>
+<body>
+<h1>Impôts du foyer</h1>
+
+<div id="drop">
+  Dépose ici tes avis d'impôt PDF (impôt sur le revenu ou taxe foncière)
+  <small>ou clique pour les choisir — plusieurs fichiers possibles, les doublons sont ignorés</small>
+  <input id="file" type="file" accept="application/pdf" multiple hidden>
+</div>
+<ul id="results"></ul>
+
+<div class="row">
+  <h2 style="margin-right:auto">Impôt sur le revenu <span class="muted">(par année des revenus)</span></h2>
+  <button id="republish" title="Republie les capteurs dans Home Assistant">Republier</button>
+</div>
+<div class="scroll"><table id="revenu"></table></div>
+
+<h2>Taxe foncière</h2>
+<div class="scroll"><table id="foncier"></table></div>
+
+<h2>Total par année <span class="muted">(impôt sur les revenus de l'année + taxe foncière de l'année)</span></h2>
+<div class="scroll"><table id="totals"></table></div>
+
+<h2>Saisie manuelle</h2>
+<p class="muted">Pour une année sans PDF, ou pour corriger une valeur : seuls les champs remplis sont modifiés.</p>
+<form id="manual">
+  <label>Type <select name="kind" id="kind"><option value="revenu">Impôt sur le revenu</option><option value="foncier">Taxe foncière</option></select></label>
+  <label>Année <input name="year" type="number" required min="2000" max="2100"></label>
+  <span id="fields"></span>
+  <button>Enregistrer</button>
+  <span id="mstatus" class="muted"></span>
+</form>
+
+<h2>Documents importés</h2>
+<div class="scroll"><table id="docs"></table></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const eur = v => v == null ? '–' : v.toLocaleString('fr-FR', {style:'currency', currency:'EUR', maximumFractionDigits:0});
+const pct = v => v == null ? '–' : v.toLocaleString('fr-FR', {maximumFractionDigits:2}) + ' %';
+const num = v => v == null ? '–' : v.toLocaleString('fr-FR');
+const date = v => v ? v.split('-').reverse().join('/') : '–';
+const REVENU = [
+  ['revenu_fiscal_reference', 'Revenu fiscal de référence', eur],
+  ['revenu_imposable', 'Revenu imposable', eur],
+  ['nombre_parts', 'Parts', num],
+  ['impot_bareme', 'Impôt au barème', eur],
+  ['credits_impot', 'Crédits / réductions', eur],
+  ['impot_total', 'Impôt net', eur],
+  ['taux_moyen', 'Taux moyen', pct],
+  ['deja_preleve', 'Déjà prélevé', eur],
+  ['solde', 'Solde (+ à payer, − remboursé)', eur],
+  ['date_remboursement', 'Remboursé le', date],
+];
+const FONCIER = [
+  ['montant', 'Montant', eur], ['teom', 'dont ordures ménagères', eur],
+  ['frais_gestion', 'dont frais de gestion', eur], ['date_limite_paiement', 'Date limite', date],
+];
+const MANUAL = {
+  revenu: [['impot_total','Impôt net'],['revenu_fiscal_reference','Revenu fiscal réf.'],['revenu_imposable','Revenu imposable'],
+           ['nombre_parts','Parts'],['solde','Solde (− si remboursé)'],['deja_preleve','Déjà prélevé'],['credits_impot','Crédits'],
+           ['date_remboursement','Remboursé le','date']],
+  foncier: [['montant','Montant'],['teom','Ordures ménagères'],['frais_gestion','Frais de gestion'],['date_limite_paiement','Date limite','date']],
+};
+let data = null;
+
+function table(el, kind, rows) {
+  const avis = data.avis[kind], years = Object.keys(avis).sort();
+  if (!years.length) { el.innerHTML = '<tr><td class="muted">Aucun avis pour l\'instant.</td></tr>'; return; }
+  let html = '<tr><th></th>' + years.map(y => `<th>${y}<button class="link" title="Supprimer" data-del="${kind}/${y}">✕</button></th>`).join('') + '</tr>';
+  for (const [key, label, fmt] of rows) {
+    html += `<tr><td>${label}</td>` + years.map((y, i) => {
+      const v = avis[y][key], prev = i ? avis[years[i-1]][key] : null;
+      const cls = (key === 'impot_total' || key === 'montant') && v != null && prev != null && +years[i-1] === y - 1
+        ? (v > prev ? 'up' : v < prev ? 'down' : '') : '';
+      return `<td class="${v == null ? 'muted' : cls}">${fmt(v)}</td>`;
+    }).join('') + '</tr>';
+  }
+  html += '<tr><td class="muted">Source</td>' + years.map(y => `<td class="muted">${avis[y].source}</td>`).join('') + '</tr>';
+  el.innerHTML = html;
+}
+
+async function load() {
+  data = await (await fetch('api/summary')).json();
+  table($('#revenu'), 'revenu', REVENU);
+  table($('#foncier'), 'foncier', FONCIER);
+  const ty = Object.keys(data.totals).sort();
+  $('#totals').innerHTML = ty.length ? '<tr><th></th>' + ty.map(y => `<th>${y}</th>`).join('') + '</tr>' +
+    [['revenu','Impôt sur le revenu'],['foncier','Taxe foncière'],['total','Total']].map(([k,l]) =>
+      `<tr><td>${k === 'total' ? '<b>'+l+'</b>' : l}</td>` + ty.map(y => `<td>${k === 'total' ? '<b>'+eur(data.totals[y][k])+'</b>' : eur(data.totals[y][k])}</td>`).join('') + '</tr>').join('') : '';
+  $('#docs').innerHTML = '<tr><th>Fichier</th><th>Type</th><th>Année</th><th>Importé le</th></tr>' +
+    data.documents.map(d => `<tr><td>${d.filename}</td><td>${d.kind}</td><td>${d.year}</td><td>${d.added_at.replace('T',' ').slice(0,16)}</td></tr>`).join('');
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+    if (!confirm(`Supprimer l'avis ${b.dataset.del} ?`)) return;
+    await fetch('api/avis/' + b.dataset.del, {method: 'DELETE'}); load();
+  });
+}
+
+function fields() {
+  $('#fields').innerHTML = MANUAL[$('#kind').value].map(([k, l, t]) =>
+    `<label>${l}<input name="${k}" ${t === 'date' ? 'type="date"' : 'inputmode="decimal"'}></label>`).join('');
+}
+
+$('#manual').onsubmit = async e => {
+  e.preventDefault();
+  const body = Object.fromEntries(new FormData(e.target));
+  const r = await fetch('api/avis', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+  const j = await r.json();
+  $('#mstatus').textContent = r.ok ? `Enregistré (${j.outcome}).` : j.status;
+  if (r.ok) { e.target.reset(); fields(); load(); }
+};
+
+async function send(files) {
+  const fd = new FormData();
+  [...files].forEach(f => fd.append('files', f));
+  $('#results').innerHTML = '<li class="muted">Lecture en cours…</li>';
+  const res = await (await fetch('api/upload', {method:'POST', body: fd})).json();
+  $('#results').innerHTML = res.map(r => {
+    const ok = r.status === 'importé' ? 'ok' : (r.status === 'déjà importé' ? 'muted' : 'warn');
+    const extra = r.status === 'importé' ? ` — ${r.label} ${r.year} (${r.outcome})` : '';
+    const warns = (r.warnings || []).map(w => `<div class="warn">⚠ ${w}</div>`).join('');
+    return `<li class="${ok}"><b>${r.file}</b> : ${r.status}${extra}${warns}</li>`;
+  }).join('');
+  await load();
+}
+
+const drop = $('#drop'), input = $('#file');
+drop.onclick = () => input.click();
+input.onchange = () => input.files.length && send(input.files);
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); send(e.dataTransfer.files); };
+$('#kind').onchange = fields;
+$('#republish').onclick = async () => { await fetch('api/republish', {method:'POST'}); };
+fields(); load();
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+*.db
+# Avis d'impôt réels : ne jamais les versionner (données fiscales personnelles)
+*.pdf
+/local/
