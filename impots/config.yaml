@@ -1,5 +1,5 @@
 name: "Impôts"
-version: "0.2.0"
+version: "0.3.0"
 slug: "impots"
 description: "Suivi de l'impôt sur le revenu et de la taxe foncière : dépose un avis PDF, les capteurs se mettent à jour"
 url: "https://github.com/florianfish/Impots"

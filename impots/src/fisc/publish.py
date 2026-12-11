@@ -25,6 +25,7 @@ SENSORS = {
     "impots_revenu_fiscal_reference": ("Revenu fiscal de référence", EUR, "mdi:file-document-outline"),
     "impots_revenu_imposable": ("Revenu imposable", EUR, "mdi:cash"),
     "impots_revenu_taux_moyen": ("Taux moyen d'imposition", PCT, "mdi:percent"),
+    "impots_revenu_taux_marginal": ("Taux marginal d'imposition", PCT, "mdi:stairs"),
     "impots_revenu_parts": ("Nombre de parts", {}, "mdi:account-group"),
     "impots_foncier_montant": ("Taxe foncière", EUR, "mdi:home-city"),
     "impots_foncier_evolution": ("Taxe foncière : évolution", PCT, "mdi:chart-line"),
@@ -71,11 +72,13 @@ def entity_values(avis: dict) -> dict[str, dict]:
         solde = d.get("solde")
         sens = None if solde is None else ("remboursement" if solde < 0 else "à payer" if solde > 0 else "rien à payer")
         put("impots_revenu_solde", solde,
-            {**common, "sens": sens, "date_remboursement": d.get("date_remboursement"),
+            {**common, "sens": sens, "avance_credits": d.get("avance_credits"),
+             "date_remboursement": d.get("date_remboursement"),
              "date_limite_paiement": d.get("date_limite_paiement"), "par_annee": series("solde")})
         put("impots_revenu_deja_preleve", d.get("deja_preleve"), {**common, "par_annee": series("deja_preleve")})
         put("impots_revenu_credits", d.get("credits_impot"),
             {**common, "par_annee": series("credits_impot"), "decote": d.get("decote"),
+             "reductions_impot": d.get("reductions_impot"), "avance_credits": d.get("avance_credits"),
              "reduction_sous_condition": d.get("reduction_sous_condition")})
         evo = _evolution(d.get("impot_total"), prev.get("impot_total"))
         put("impots_revenu_evolution", evo,
@@ -85,6 +88,8 @@ def entity_values(avis: dict) -> dict[str, dict]:
             {**common, "par_annee": series("revenu_fiscal_reference")})
         put("impots_revenu_imposable", d.get("revenu_imposable"), {**common, "par_annee": series("revenu_imposable")})
         put("impots_revenu_taux_moyen", d.get("taux_moyen"), {**common, "par_annee": series("taux_moyen")})
+        put("impots_revenu_taux_marginal", d.get("taux_marginal"),
+            {**common, "par_annee": series("taux_marginal")})
         put("impots_revenu_parts", d.get("nombre_parts"),
             {**common, "situation": d.get("situation"), "par_annee": series("nombre_parts")})
 
@@ -105,9 +110,11 @@ def entity_values(avis: dict) -> dict[str, dict]:
         put("impots_foncier_date_limite", d.get("date_limite_paiement"), {"annee": y})
 
     tot = totals(avis)
-    if tot:
-        y = max(tot)
-        put("impots_total", tot[y]["total"], {"annee": y, **tot[y], "par_annee": {str(k): v for k, v in tot.items()}})
+    if tot:  # dernière année où les deux impôts sont connus, sinon la dernière année
+        complete = [y for y, t in tot.items() if t["revenu"] is not None and t["foncier"] is not None]
+        y = max(complete or tot)
+        put("impots_total", tot[y]["total"],
+            {"annee": y, **tot[y], "complet": bool(complete), "par_annee": {str(k): v for k, v in tot.items()}})
     return out
 
 

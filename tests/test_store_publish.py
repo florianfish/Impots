@@ -34,6 +34,7 @@ def test_capteurs():
     assert v["impots_foncier_montant"]["state"] == 1234
     assert v["impots_foncier_date_limite"]["state"] == "2025-10-15"
     assert v["impots_total"]["state"] == 1234 and v["impots_total"]["attrs"]["annee"] == 2025
+    assert v["impots_total"]["attrs"]["complet"] is False
     p = publish.discovery_payload("impots_revenu_impot")
     assert p["unit_of_measurement"] == "EUR" and p["device_class"] == "monetary"
 
@@ -44,6 +45,14 @@ def test_evolution():
     v = publish.entity_values(s.all_avis())
     assert v["impots_revenu_evolution"]["state"] == -50.0
     assert v["impots_revenu_evolution"]["attrs"]["ecart"] == -102
+
+
+def test_total_derniere_annee_complete():
+    s = make_store()
+    s.put_avis("revenu", 2025, {"impot_total": 1500})
+    s.put_avis("foncier", 2026, {"montant": 1300})  # impôt sur les revenus 2026 pas encore connu
+    t = publish.entity_values(s.all_avis())["impots_total"]
+    assert (t["state"], t["attrs"]["annee"], t["attrs"]["complet"]) == (2734, 2025, True)
 
 
 def test_statistiques_annuelles():

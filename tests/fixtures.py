@@ -66,6 +66,35 @@ Solde d'impôt sur les revenus 2020 :.................                          
 Revenu fiscal de référence 25..............................                                                             40016
 """
 
+# Avis récent : réductions d'impôt, avance de janvier, taux moyen et marginal imprimés, reste à payer
+REVENU_2025 = """\
+                            Impôt sur les revenus de 2025
+                                   10/07/2026
+                                   31/07/2026                                                           200,00 €
+Détail des revenus                                                           Déclar. 1    Déclar. 2                                 Total
+Salaires, pensions, rentes nets..............................                  30000        20000                               50000
+Revenu brut global..............................................                                                                50000
+Revenu imposable...............................................                                                                 50000
+Impôt sur les revenus soumis au barème 14                                                                                           2300
+Décote....................................................................                                              -            400
+Impôt avant réductions d'impôt............................                                                              1900
+Total des réductions d'impôt 20............................                                                     -            100
+Impôt total avant crédits d'impôt........................                                                   1800
+Montant du crédit d'impôt calculé...........................                                                            -   300
+Total de l'impôt sur le revenu net...........................                                                                1500
+Impôt sur le revenu 2025 dû 53:                                                                                                       1500
+Retenue à la source prélevée en 2025 par vos verseurs de revenus :                                                     -            1540
+Avance perçue sur les réductions et crédits d'impôt :                                                                  +             240
+Solde d'impôt sur les revenus 2025 :.................                                                                                200
+TOTAL DE VOTRE IMPOSITION NETTE RESTANT A PAYER                                                                                     200
+Revenu fiscal de référence 25..............................                                                             51000
+                 M
+                 1                                                                                                   2,50
+Taux moyen d'imposition....................................                                    3,00%
+Taux marginal d'imposition................................                                   11,00%
+Cette somme sera prélevée à la date limite de paiement : 15/09/2026
+"""
+
 # Avis de taxe foncière : libellés du tableau imprimés en image, seuls les nombres sont lisibles
 FONCIER_2025 = """\
                                                                                                               AVIS_TF_RG

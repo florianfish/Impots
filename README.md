@@ -3,8 +3,8 @@
 App Home Assistant qui suit l'**impôt sur le revenu** et la **taxe foncière** du foyer à partir des avis
 d'impôt PDF : on dépose un avis, les capteurs se mettent à jour.
 
-- Lecture des avis d'impôt sur le revenu (formats vérifiés de 2017 à 2021, avant et après le prélèvement
-  à la source) et des avis de taxe foncière (formats 2022 à 2026 vérifiés : montant, base, ordures ménagères,
+- Lecture des avis d'impôt sur le revenu (avis 2017 à 2026 vérifiés, avant et après le prélèvement
+  à la source) et des avis de taxe foncière (avis 2022 à 2026 vérifiés : montant, base, ordures ménagères,
   frais de gestion, acomptes, solde). Aucun accès à impots.gouv.fr, pas de mot de passe.
 - Un avis par type et par année : redéposer un avis ne change rien, un avis rectificatif (établi plus tard)
   remplace l'initial.
@@ -38,7 +38,7 @@ Les avis se téléchargent sur impots.gouv.fr, *Espace particulier → Documents
   réductions et crédits d'impôt. 2018 (année « blanche ») ressort donc presque à zéro grâce au crédit
   d'impôt modernisation du recouvrement.
 - *Solde* : positif s'il reste à payer, négatif s'il est remboursé ; *déjà prélevé* = acomptes mensuels
-  (avant 2019) ou retenue à la source.
+  (avant 2019) ou retenue à la source ; l'avance de crédits d'impôt versée en janvier s'ajoute au solde.
 - *Taux moyen* = impôt net / revenu imposable.
 - *Total de l'année* N = impôt sur les revenus N + taxe foncière N.
 

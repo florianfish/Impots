@@ -134,7 +134,11 @@ def parse_revenu(text: str) -> Avis:
              or line_amount(text, r"Imp[ôo]t sur le revenu net avant corrections"))
     d["impot_revenu"] = impot_net
     d["impot_avant_credits"] = avant if avant is not None else impot_net
-    d["credits_impot"] = max(0, (d["impot_avant_credits"] or 0) - (impot_net or 0))
+    d["reductions_impot"] = abs(line_amount(text, r"Total des r[ée]ductions d.imp[ôo]t") or 0)
+    # crédits (imputés après « impôt total avant crédits ») + réductions (imputées avant)
+    d["credits_impot"] = max(0, (d["impot_avant_credits"] or 0) - (impot_net or 0)) + d["reductions_impot"]
+    # avance de 60 % des crédits et réductions versée en janvier : elle s'ajoute au solde
+    d["avance_credits"] = abs(line_amount(text, r"Avance (?:per[çc]ue )?sur les r[ée]ductions et cr[ée]dits") or 0)
     d["prelevements_sociaux"] = line_amount(text, r"Total des pr[ée]l[èe]vements sociaux nets") or 0
     if impot_net is None:
         w.append("impôt net introuvable")
@@ -182,7 +186,12 @@ def parse_revenu(text: str) -> Avis:
     d["date_limite_paiement"] = fr_date(m.group(1)) if m else None
     m = re.search(r"Taux (?:pour le foyer|du foyer|de pr[ée]l[èe]vement[^\n%]*?)[^\d\n]{0,150}?(\d{1,2},\d{1,2})\s*%", text, re.I)
     d["taux_pas"] = float(m.group(1).replace(",", ".")) if m else None
-    if d["revenu_imposable"]:
+    m = re.search(r"Taux marginal d.imposition\.*\s*(\d{1,2},\d{1,2})\s*%", text)
+    d["taux_marginal"] = float(m.group(1).replace(",", ".")) if m else None
+    m = re.search(r"Taux moyen d.imposition\.*\s*(-?\d{1,2},\d{1,2})\s*%", text)
+    if m:  # indiqué sur les avis récents
+        d["taux_moyen"] = float(m.group(1).replace(",", "."))
+    elif d["revenu_imposable"]:
         d["taux_moyen"] = round(100 * (impot_net or 0) / d["revenu_imposable"], 2)
     return Avis("revenu", year, d, w)
 

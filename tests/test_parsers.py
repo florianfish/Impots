@@ -1,6 +1,6 @@
 import pytest
 
-from fixtures import FONCIER_2025, REVENU_2017, REVENU_2020
+from fixtures import FONCIER_2025, REVENU_2017, REVENU_2020, REVENU_2025
 from fisc.parsers import parse_text
 
 
@@ -43,3 +43,15 @@ def test_taxe_fonciere():
 def test_document_inconnu():
     with pytest.raises(ValueError):
         parse_text("Relevé de compte bancaire")
+
+
+def test_avis_recent_avance_et_reductions():
+    a = parse_text(REVENU_2025)
+    assert (a.kind, a.year, a.warnings) == ("revenu", 2025, [])
+    d = a.data
+    assert d["impot_total"] == 1500 and d["reductions_impot"] == 100
+    assert d["credits_impot"] == 400  # 300 de crédits + 100 de réductions
+    assert d["deja_preleve"] == 1540 and d["avance_credits"] == 240 and d["solde"] == 200
+    assert d["taux_moyen"] == 3.0 and d["taux_marginal"] == 11.0
+    assert d["nombre_parts"] == 2.5 and d["situation"] == "M"
+    assert d["date_etablissement"] == "2026-07-10" and d["date_limite_paiement"] == "2026-09-15"
