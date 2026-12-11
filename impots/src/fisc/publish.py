@@ -94,8 +94,10 @@ def entity_values(avis: dict) -> dict[str, dict]:
         d, prev = fon[y], fon.get(y - 1, {})
         par_annee = {str(k): v.get("montant") for k, v in fon.items() if v.get("montant") is not None}
         put("impots_foncier_montant", d.get("montant"),
-            {"annee": y, "teom": d.get("teom"), "frais_gestion": d.get("frais_gestion"),
-             "date_limite_paiement": d.get("date_limite_paiement"), "par_annee": par_annee})
+            {"annee": y, **{k: d.get(k) for k in ("base", "cotisations", "teom", "taux_teom", "taux_commune",
+                                                   "frais_gestion", "deja_preleve", "solde",
+                                                   "date_limite_paiement")},
+             "par_annee": par_annee})
         evo = _evolution(d.get("montant"), prev.get("montant"))
         put("impots_foncier_evolution", evo,
             {"annee": y, "annee_precedente": prev.get("montant"),

@@ -4,8 +4,8 @@ App Home Assistant qui suit l'**impôt sur le revenu** et la **taxe foncière** 
 d'impôt PDF : on dépose un avis, les capteurs se mettent à jour.
 
 - Lecture des avis d'impôt sur le revenu (formats vérifiés de 2017 à 2021, avant et après le prélèvement
-  à la source) et des avis de taxe foncière (libellés usuels, pas encore vérifié sur un vrai avis :
-  un avertissement s'affiche si le montant n'est pas trouvé). Aucun accès à impots.gouv.fr, pas de mot de passe.
+  à la source) et des avis de taxe foncière (formats 2022 à 2026 vérifiés : montant, base, ordures ménagères,
+  frais de gestion, acomptes, solde). Aucun accès à impots.gouv.fr, pas de mot de passe.
 - Un avis par type et par année : redéposer un avis ne change rien, un avis rectificatif (établi plus tard)
   remplace l'initial.
 - Saisie manuelle dans la page de l'App pour une année sans PDF ou pour corriger une valeur.

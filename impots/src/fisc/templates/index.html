@@ -84,8 +84,10 @@ const REVENU = [
   ['date_remboursement', 'Remboursé le', date],
 ];
 const FONCIER = [
-  ['montant', 'Montant', eur], ['teom', 'dont ordures ménagères', eur],
-  ['frais_gestion', 'dont frais de gestion', eur], ['date_limite_paiement', 'Date limite', date],
+  ['montant', 'Montant', eur], ['base', 'Base imposable', eur], ['taux_commune', 'Taux commune', pct],
+  ['teom', 'dont ordures ménagères', eur], ['taux_teom', 'Taux ordures ménagères', pct],
+  ['frais_gestion', 'dont frais de gestion', eur], ['deja_preleve', 'Acomptes déjà versés', eur],
+  ['solde', 'Solde à payer', eur], ['date_limite_paiement', 'Date limite', date],
 ];
 const MANUAL = {
   revenu: [['impot_total','Impôt net'],['revenu_fiscal_reference','Revenu fiscal réf.'],['revenu_imposable','Revenu imposable'],

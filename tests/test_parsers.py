@@ -32,8 +32,12 @@ def test_avis_prelevement_a_la_source_avec_remboursement():
 def test_taxe_fonciere():
     a = parse_text(FONCIER_2025)
     assert (a.kind, a.year, a.warnings) == ("foncier", 2025, [])
-    assert a.data["montant"] == 1234 and a.data["teom"] == 150 and a.data["frais_gestion"] == 80
-    assert a.data["date_limite_paiement"] == "2025-10-15"
+    d = a.data
+    assert d["montant"] == 1234 and d["cotisations"] == 1150 and d["frais_gestion"] == 84
+    assert d["base"] == 2200 and d["commune"] == 880 and d["taux_commune"] == 40.0
+    assert d["teom"] == 220 and d["taux_teom"] == 10.0
+    assert d["deja_preleve"] == 1000 and d["solde"] == 234
+    assert d["date_limite_paiement"] == "2025-10-15" and d["date_etablissement"] == "2025-08-28"
 
 
 def test_document_inconnu():

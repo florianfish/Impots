@@ -25,7 +25,8 @@ Impôt sur le revenu (dernière année de revenus connue) :
 | `sensor.impots_revenu_taux_moyen` | impôt net / revenu imposable, en % |
 | `sensor.impots_revenu_parts` | nombre de parts (attribut `situation`) |
 
-Taxe foncière (dernière année connue) : `sensor.impots_foncier_montant`, `sensor.impots_foncier_evolution`,
+Taxe foncière (dernière année connue) : `sensor.impots_foncier_montant` (attributs `base`, `teom`, `frais_gestion`,
+`deja_preleve`, `solde`, `par_annee`), `sensor.impots_foncier_evolution`,
 `sensor.impots_foncier_date_limite`.
 
 Total : `sensor.impots_total` (impôt sur les revenus de l'année + taxe foncière de l'année, attribut `par_annee`).

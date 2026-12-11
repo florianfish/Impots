@@ -189,36 +189,79 @@ def parse_revenu(text: str) -> Avis:
 
 # --------------------------------------------------------------------------- taxe foncière
 
+NUMROW = re.compile(r"[ \t]*(?:[-+]?\d+(?:,\d+)?[ \t]+)*[-+]?\d+(?:,\d+)?[ \t]*")
+
+
+def _tokens(line: str) -> list[tuple[str, int]]:
+    """Nombres d'une ligne avec la colonne où ils se terminent (pour aligner taux et cotisations)."""
+    return [(m.group(), m.end()) for m in re.finditer(r"[-+]?\d+(?:,\d+)?", line)]
+
+
+def _fon_detail(lines: list[str]) -> dict:
+    """Tableau de détail : taux N-1, taux N, base, cotisations N (dernier nombre = total), N-1, …"""
+    for i, line in enumerate(lines):
+        toks = _tokens(line)
+        if (NUMROW.fullmatch(line) and len(toks) >= 3 and len({t for t, _ in toks}) == 1
+                and toks[0][0].isdigit() and i >= 1 and i + 1 < len(lines)):
+            # taux de l'année : la ligne de nombres décimaux la plus proche au-dessus de la base
+            rates = next((_tokens(x) for x in reversed(lines[max(0, i - 6):i])
+                          if x.strip() and NUMROW.fullmatch(x) and "," in x), [])
+            cot = _tokens(lines[i + 1])
+            if len(cot) < 2 or not NUMROW.fullmatch(lines[i + 1]):
+                continue
+            d = {"base": int(toks[0][0]), "cotisations": int(cot[-1][0]), "commune": int(cot[0][0])}
+            if rates:
+                d["taux_commune"] = float(rates[0][0].replace(",", "."))
+                for val, end in cot[1:-1]:  # TEOM : taux entre 2 et 25 %, aligné sous sa colonne
+                    rate, rend = min(rates[1:], key=lambda r: abs(r[1] - end), default=(None, 0))
+                    if rate and abs(rend - end) <= 3 and 2 <= float(rate.replace(",", ".")) <= 25:
+                        d["teom"], d["taux_teom"] = int(val), float(rate.replace(",", "."))
+            return d
+    return {}
+
+
 def parse_foncier(text: str) -> Avis:
     w: list[str] = []
-    m = (re.search(r"AVIS D.IMP[ÔO]T\s+(\d{4})", text, re.I)
-         or re.search(r"TAXES?\s+FONCI[ÈE]RES?\s+(?:DE\s+|POUR\s+)?(\d{4})", text, re.I)
-         or re.search(r"(?:au|le) 1er janvier (\d{4})", text, re.I))
-    if not m:
+    year = None
+    for rx, delta in ((r"date\s+limite\s+de\s+paiement[^\d]{0,40}\d\d/\d\d/(\d{4})", 0),
+                      (r"^\s*\d\d/\d\d/(\d{4})\s*$", 0),
+                      (r"Avis d.[ée]ch[ée]ances\s+(\d{4})", -1),
+                      (r"TAXES?\s+FONCI[ÈE]RES?\s+(?:DE\s+|POUR\s+)?(\d{4})", 0),
+                      (r"AVIS D.IMP[ÔO]T\s+(\d{4})", 0)):
+        m = re.search(rx, text, re.I | re.M)
+        if m and 2000 <= int(m.group(1)) + delta <= 2100:
+            year = int(m.group(1)) + delta
+            break
+    if year is None:
         raise ValueError("Année de la taxe foncière introuvable")
-    year = int(m.group(1))
     d: dict = {"annee": year}
     montant = None
-    for lab in (r"Montant de votre imp[ôo]t", r"Total [àa] payer", r"Montant [àa] payer", r"Somme [àa] payer",
-                r"Total des cotisations", r"Montant total"):
-        montant = amount_after(text, lab, 3)
-        if montant is None:
-            v = line_amount(text, lab)
-            montant = float(v) if v else None
+    for lab in (r"Montant de vos taxes fonci[èe]res", r"Montant de votre imp[ôo]t\s*:", r"Total [àa] payer"):
+        montant = amount_after(text, lab, 1)
         if montant:
             break
+    detail = _fon_detail(text.split("\n"))
+    if not montant and detail:
+        m = re.search(r"^\s*(\d+)\s*$\s*^\s*R[ée]f[ée]rences administratives", text, re.M)
+        montant = float(m.group(1)) if m else None
     if not montant:
         w.append("montant de la taxe foncière introuvable : vérifie l'avis ou saisis-le à la main")
     d["montant"] = round(montant) if montant else None
-    teom = amount_after(text, r"ordures m[ée]nag[èe]res", 0)
-    if teom is None:
+    d.update(detail)
+    if detail.get("cotisations") and d["montant"]:
+        d["frais_gestion"] = d["montant"] - detail["cotisations"]
+    if "teom" not in d:
         v = line_amount(text, r"Taxe d.enl[èe]vement des ordures m[ée]nag[èe]res")
-        teom = float(v) if v is not None else None
-    d["teom"] = round(teom) if teom is not None else None
-    v = line_amount(text, r"Frais de gestion")
-    d["frais_gestion"] = v
+        d["teom"] = v
+    if "frais_gestion" not in d:
+        d["frais_gestion"] = line_amount(text, r"Frais de gestion")
+    a = amount_after(text, r"Acomptes mensuels d[ée]j[àa] vers[ée]s", 0)
+    d["deja_preleve"] = round(a) if a is not None else 0
+    solde = amount_after(text, r"Somme [àa] (?:pr[ée]lever|payer)", 3)
+    d["solde"] = round(solde) if solde is not None else None
     m = re.search(r"date\s+limite\s+de\s+paiement[^\d]{0,40}(\d\d/\d\d/\d{4})", text, re.I)
     d["date_limite_paiement"] = fr_date(m.group(1)) if m else None
-    m = re.search(r"Date d.[ée]tablissement\s*:\s*(\d\d/\d\d/\d{4})", text)
+    m = (re.search(r"Date d.[ée]tablissement\s*:\s*(\d\d/\d\d/\d{4})", text)
+         or re.search(r"^\s*(\d\d/\d\d/\d{4})\s*$", text, re.M))
     d["date_etablissement"] = fr_date(m.group(1)) if m else None
     return Avis("foncier", year, d, w)

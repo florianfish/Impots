@@ -66,14 +66,29 @@ Solde d'impôt sur les revenus 2020 :.................                          
 Revenu fiscal de référence 25..............................                                                             40016
 """
 
+# Avis de taxe foncière : libellés du tableau imprimés en image, seuls les nombres sont lisibles
 FONCIER_2025 = """\
-                                   DIRECTION GÉNÉRALE DES FINANCES PUBLIQUES
-                                   AVIS D’IMPÔT 2025
-                                   TAXES FONCIÈRES
-        M EXEMPLE ALICE
-         Montant de votre impôt :                                   1 234,00 €
-         Date limite de paiement :                                  15/10/2025
-         Date d’établissement :               28/08/2025
-Taxe d'enlèvement des ordures ménagères ............                         150
-Frais de gestion de la fiscalité directe locale .....                         80
+                                                                                                              AVIS_TF_RG
+                                                             CENTRE DES FINANCES PUBLIQUES
+              (C) :      00 00 000 000 000                   EXEMPLE ALICE
+                                                                                             Somme à prélever
+                                                                                                          234,00 €
+                                       221    Montant de vos taxes foncières                               1 234,00 €
+                                28/08/2025
+                                31/08/2025    Acomptes mensuels déjà versés                           -    1 000,00 €
+                                     35000    Cette somme sera prélevée selon cet échéancier, qui se substitue
+                                              à la date limite de paiement fixée au 15/10/2025 :
+     • pour le montant de votre impôt :      Sauf modifications qui vous seront signalées, vos prélèvements mensuels
+                                                                                      Avis d'échéances 2026
+                                     40,00                                       2,00      0,0800    9,00   0,200
+                                     40,00                                       2,00       0,085   10,00   0,200
+                               1 RUE DE L'EXEMPLE
+                                      2200                                      2200        2200    2200    2200
+                                       880                                         44          2     220       4   1150
+                                       850                                         42          2     190       4
+                                       880                                         44          2     220       4   1150
+                                     +3,53                                     +4,76           0   +15,79      0
+                                                                                                                     84
+                                                                                                                   1234
+Références administratives : 000 00 000 000 000 000 Z K
 """
